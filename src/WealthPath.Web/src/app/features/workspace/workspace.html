@@ -1,0 +1,584 @@
+<div class="workspace">
+  <aside class="sidebar">
+    <div class="sidebar-inner">
+      <nav aria-label="Financial workspace navigation">
+        @for (
+          group of navigationGroups;
+          track group.label
+        ) {
+          <div class="navigation-group">
+            <span class="sidebar-label">
+              {{ group.label }}
+            </span>
+
+            @for (
+              item of group.items;
+              track item.page
+            ) {
+              <button
+                type="button"
+                class="navigation-button"
+                [class.active]="page() === item.page"
+                [attr.aria-current]="
+                  page() === item.page ? 'page' : null
+                "
+                [disabled]="loading()"
+                (click)="navigate(item.page)"
+              >
+                <svg
+                  class="navigation-icon"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  aria-hidden="true"
+                >
+                  <path [attr.d]="item.iconPath"/>
+                </svg>
+
+                <span>{{ item.label }}</span>
+              </button>
+            }
+          </div>
+        }
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="workspace-status">
+          <span class="status-dot"></span>
+          <span>Private workspace</span>
+        </div>
+
+        <small>
+          WealthPath Financial Analytics
+        </small>
+      </div>
+    </div>
+  </aside>
+
+  <main class="workspace-content">
+    <div class="workspace-heading">
+      <div>
+        <span class="eyebrow">
+          YOUR FINANCIAL WORKSPACE
+        </span>
+
+        @switch (page()) {
+          @case ('overview') {
+            <h1>Retirement overview</h1>
+
+            <p class="muted">
+              Review your retirement outlook and explore
+              your financial planning tools.
+            </p>
+          }
+
+          @case ('plans') {
+            <h1>My retirement plans</h1>
+
+            <p class="muted">
+              Create, review, and update financial assumptions.
+            </p>
+          }
+
+          @case ('projections') {
+            <h1>Retirement projections</h1>
+
+            <p class="muted">
+              Analyze investment growth, contributions,
+              and inflation-adjusted financial outcomes.
+            </p>
+          }
+
+          @case ('monte-carlo') {
+            <h1>Retirement risk analysis</h1>
+
+            <p class="muted">
+              Explore investment uncertainty and savings
+              target probabilities through Monte Carlo simulations.
+            </p>
+          }
+
+          @case ('comparison') {
+            <h1>Compare retirement strategies</h1>
+
+            <p class="muted">
+              Evaluate financial projections, investment
+              uncertainty, and retirement outcomes across
+              multiple strategies.
+            </p>
+          }
+
+          @case ('account') {
+            <h1>My account</h1>
+
+            <p class="muted">
+              Manage your authenticated financial workspace.
+            </p>
+          }
+        }
+      </div>
+
+      @if (
+        page() === 'overview' ||
+        page() === 'plans'
+      ) {
+        <div class="actions">
+          <button
+            class="secondary-button"
+            type="button"
+            [disabled]="loading()"
+            (click)="loadPlans()"
+          >
+            Refresh plans
+          </button>
+
+          <button
+            class="primary-button"
+            type="button"
+            [disabled]="loading()"
+            (click)="openCreate()"
+          >
+            + New plan
+          </button>
+        </div>
+      }
+    </div>
+
+    @if (error()) {
+      <div class="alert alert-error" role="alert">
+        {{ error() }}
+      </div>
+    }
+
+    @if (message()) {
+      <div class="alert alert-success" role="status">
+        {{ message() }}
+      </div>
+    }
+
+    @if (loading()) {
+      <div class="loading-state" role="status">
+        <span class="spinner" aria-hidden="true"></span>
+        Processing request...
+      </div>
+    }
+
+    @if (page() === 'overview') {
+      <app-overview
+        [plans]="plans()"
+        [loaded]="loaded()"
+        (navigateTo)="navigate($event)"
+      />
+    }
+
+    @if (page() === 'plans' && editorOpen()) {
+      <section class="panel">
+        <div class="section-heading">
+          <h2>
+            {{
+              editingId()
+                ? 'Edit retirement plan'
+                : 'Create retirement plan'
+            }}
+          </h2>
+
+          <button
+            class="text-button"
+            type="button"
+            [disabled]="loading()"
+            (click)="cancelEdit()"
+          >
+            Cancel
+          </button>
+        </div>
+
+        <form
+          [formGroup]="form"
+          (ngSubmit)="savePlan()"
+        >
+          <fieldset [disabled]="loading()">
+            <div class="form-grid">
+              <div class="field full-width">
+                <label for="plan-name">
+                  Plan name
+                </label>
+
+                <input
+                  id="plan-name"
+                  formControlName="name"
+                  maxlength="100"
+                  placeholder="Enter a retirement plan name"
+                />
+
+                @if (
+                  form.controls.name.touched &&
+                  form.controls.name.invalid
+                ) {
+                  <small class="field-error">
+                    Enter a name of up to 100 characters.
+                  </small>
+                }
+              </div>
+
+              @for (field of fields; track field.key) {
+                <div class="field">
+                  <label [for]="field.key">
+                    {{ field.label }}
+                  </label>
+
+                  <input
+                    [id]="field.key"
+                    type="number"
+                    [formControlName]="field.key"
+                    [min]="field.min"
+                    [max]="field.max"
+                    [step]="field.step"
+                  />
+
+                  @if (
+                    form.controls[field.key].touched &&
+                    form.controls[field.key].invalid
+                  ) {
+                    <small class="field-error">
+                      Enter a value from
+                      {{ field.min }} to {{ field.max }}.
+                    </small>
+                  }
+                </div>
+              }
+            </div>
+
+            <p class="muted form-help">
+              Employer matching is calculated using your
+              annual salary, contribution, match percentage,
+              and match limit. These financial assumptions
+              are hypothetical and editable.
+            </p>
+
+            @if (error()) {
+              <div class="alert alert-error" role="alert">
+                {{ error() }}
+              </div>
+            }
+
+            <div class="actions form-actions">
+              <button
+                class="secondary-button"
+                type="button"
+                (click)="cancelEdit()"
+              >
+                Cancel
+              </button>
+
+              <button
+                class="primary-button"
+                type="submit"
+              >
+                {{
+                  editingId()
+                    ? 'Save changes'
+                    : 'Create plan'
+                }}
+              </button>
+            </div>
+          </fieldset>
+        </form>
+      </section>
+    }
+
+    @if (selectedPlan(); as plan) {
+      <section class="panel">
+        <div class="section-heading">
+          <h2>{{ plan.name }}</h2>
+
+          <button
+            class="text-button"
+            type="button"
+            (click)="selectedPlan.set(null)"
+          >
+            Close details
+          </button>
+        </div>
+
+        <dl class="details-grid">
+          @for (field of fields; track field.key) {
+            <div>
+              <dt>{{ field.label }}</dt>
+
+              <dd>
+                @if (field.label.includes('($)')) {
+                  {{
+                    plan.assumptions[field.key]
+                      | currency:'USD'
+                  }}
+                } @else {
+                  {{ plan.assumptions[field.key] }}
+
+                  @if (field.label.includes('%')) {
+                    %
+                  }
+                }
+              </dd>
+            </div>
+          }
+        </dl>
+      </section>
+    }
+
+    @if (pendingDelete(); as plan) {
+      <section class="panel delete-panel">
+        <h2>Delete retirement plan?</h2>
+
+        <p>
+          You are about to permanently delete
+          <strong>{{ plan.name }}</strong>.
+          This action cannot be undone.
+        </p>
+
+        <div class="actions">
+          <button
+            class="secondary-button"
+            type="button"
+            [disabled]="loading()"
+            (click)="cancelDelete()"
+          >
+            Keep plan
+          </button>
+
+          <button
+            class="danger-button"
+            type="button"
+            [disabled]="loading()"
+            (click)="confirmDelete()"
+          >
+            Confirm deletion
+          </button>
+        </div>
+      </section>
+    }
+
+    @if (page() === 'plans') {
+      <section class="panel">
+        <div class="section-heading">
+          <div>
+            <h2>Saved retirement plans</h2>
+
+            <p class="muted section-description">
+              {{ totalPlans() }}
+              {{
+                totalPlans() === 1
+                  ? 'saved strategy'
+                  : 'saved strategies'
+              }}
+            </p>
+          </div>
+        </div>
+
+        @if (!loaded() && plans().length === 0) {
+          <p class="empty-state">
+            {{
+              loading()
+                ? 'Loading retirement plans...'
+                : 'Plans have not been loaded. Select Refresh plans to retry.'
+            }}
+          </p>
+        } @else if (plans().length === 0) {
+          <div class="empty-state">
+            <h3>No retirement plans yet</h3>
+
+            <p>
+              Create a retirement strategy to begin
+              exploring your financial future.
+            </p>
+
+            <button
+              class="primary-button"
+              type="button"
+              [disabled]="loading()"
+              (click)="openCreate()"
+            >
+              Create retirement plan
+            </button>
+          </div>
+        } @else {
+          <div class="table-container">
+            <table>
+              <thead>
+                <tr>
+                  <th>Plan name</th>
+                  <th>Current age</th>
+                  <th>Retirement age</th>
+                  <th>Current savings</th>
+                  <th>Monthly contribution</th>
+                  <th>Expected return</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+
+              <tbody>
+                @for (plan of plans(); track plan.id) {
+                  <tr>
+                    <td class="plan-name">
+                      {{ plan.name }}
+                    </td>
+
+                    <td>
+                      {{ plan.assumptions.currentAge }}
+                    </td>
+
+                    <td>
+                      {{ plan.assumptions.retirementAge }}
+                    </td>
+
+                    <td>
+                      {{
+                        plan.assumptions.currentSavings
+                          | currency:'USD'
+                      }}
+                    </td>
+
+                    <td>
+                      {{
+                        plan.assumptions.monthlyContribution
+                          | currency:'USD'
+                      }}
+                    </td>
+
+                    <td>
+                      {{ plan.assumptions.annualReturnPercent }}%
+                    </td>
+
+                    <td>
+                      <div class="table-actions">
+                        <button
+                          class="text-button"
+                          type="button"
+                          [disabled]="loading()"
+                          (click)="viewPlan(plan)"
+                        >
+                          View
+                        </button>
+
+                        <button
+                          class="text-button"
+                          type="button"
+                          [disabled]="loading()"
+                          (click)="openEdit(plan)"
+                        >
+                          Edit
+                        </button>
+
+                        <button
+                          class="text-button delete-button"
+                          type="button"
+                          [disabled]="loading()"
+                          (click)="requestDelete(plan)"
+                        >
+                          Delete
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+      </section>
+    }
+
+    @if (page() === 'projections') {
+      <app-projections [plans]="plans()" />
+    }
+
+    @if (page() === 'monte-carlo') {
+      <app-monte-carlo [plans]="plans()" />
+    }
+
+    @if (page() === 'comparison') {
+      <app-scenario-comparison [plans]="plans()" />
+    }
+
+    @if (page() === 'account') {
+      <section class="panel">
+        <div class="section-heading">
+          <div>
+            <h2>Account information</h2>
+
+            <p class="muted section-description">
+              Your personal WealthPath workspace.
+            </p>
+          </div>
+        </div>
+
+        <div class="account-identity">
+          <span
+            class="account-avatar"
+            aria-hidden="true"
+          >
+            {{
+              auth.email().slice(0, 1).toUpperCase()
+            }}
+          </span>
+
+          <div>
+            <strong>{{ auth.email() }}</strong>
+
+            <p class="muted">
+              WealthPath account
+            </p>
+          </div>
+        </div>
+
+        <dl class="details-grid">
+          <div>
+            <dt>Email address</dt>
+            <dd>{{ auth.email() }}</dd>
+          </div>
+
+          <div>
+            <dt>Local session status</dt>
+            <dd>Signed in</dd>
+          </div>
+
+          <div>
+            <dt>Saved retirement strategies</dt>
+
+            <dd>
+              {{ loaded() ? totalPlans() : 'Unavailable' }}
+            </dd>
+          </div>
+
+          <div>
+            <dt>Authentication</dt>
+            <dd>Bearer token</dd>
+          </div>
+        </dl>
+      </section>
+
+      <section class="panel">
+        <h2>Session management</h2>
+
+        <p class="muted">
+          Renew your session to continue using the
+          authenticated financial planning services.
+          Signing out removes your local session.
+        </p>
+
+        <button
+          class="primary-button"
+          type="button"
+          [disabled]="loading()"
+          (click)="renewSession()"
+        >
+          Renew session
+        </button>
+      </section>
+    }
+
+    <p class="disclaimer">
+      WealthPath is an educational financial planning application.
+      Projected and simulated outcomes do not guarantee future
+      investment performance or retirement income adequacy.
+    </p>
+  </main>
+</div>

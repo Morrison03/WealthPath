@@ -1,0 +1,213 @@
+<header class="app-header">
+  <div class="brand">
+    <div class="brand-icon" aria-hidden="true">
+      <svg viewBox="0 0 32 32" fill="none">
+        <path
+          d="M5 25V7M5 25H28M9 20L15 14L20 17L28 7"
+          stroke="currentColor"
+          stroke-width="2.5"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        />
+      </svg>
+    </div>
+
+    <div>
+      <div class="brand-name">WealthPath</div>
+
+      <div class="brand-subtitle">
+        Retirement Planning &amp; Financial Analytics
+      </div>
+    </div>
+  </div>
+
+  @if (auth.isAuthenticated()) {
+    <div class="account">
+      <span>{{ auth.email() }}</span>
+
+      <button
+        class="secondary-button"
+        type="button"
+        [disabled]="loading()"
+        (click)="logout()"
+      >
+        Sign out
+      </button>
+    </div>
+  }
+</header>
+
+@if (!auth.isAuthenticated()) {
+  <main class="auth-layout">
+    <section class="auth-introduction">
+      <span class="eyebrow">RETIREMENT PLANNING</span>
+
+      <h2>Build your financial future.</h2>
+
+      <p>
+        Explore retirement projections, evaluate investment
+        uncertainty, and compare financial strategies in
+        one private workspace.
+      </p>
+
+      <div class="feature-list">
+        <div class="feature">
+          <span class="feature-number">01</span>
+
+          <div>
+            <strong>Retirement projections</strong>
+
+            <p>
+              Analyze contributions, employer matching,
+              and long-term investment growth.
+            </p>
+          </div>
+        </div>
+
+        <div class="feature">
+          <span class="feature-number">02</span>
+
+          <div>
+            <strong>Monte Carlo analytics</strong>
+
+            <p>
+              Evaluate thousands of hypothetical
+              investment scenarios.
+            </p>
+          </div>
+        </div>
+
+        <div class="feature">
+          <span class="feature-number">03</span>
+
+          <div>
+            <strong>Financial strategy comparison</strong>
+
+            <p>
+              Compare retirement outcomes under different
+              financial assumptions.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="auth-card">
+      @if (mode() === 'login') {
+        <h1>Sign in to WealthPath</h1>
+
+        <p class="muted">
+          Access your financial workspace.
+        </p>
+      } @else {
+        <h1>Create your account</h1>
+
+        <p class="muted">
+          Set up your private retirement planning workspace.
+        </p>
+      }
+
+      @if (error()) {
+        <div class="alert alert-error" role="alert">
+          {{ error() }}
+        </div>
+      }
+
+      @if (message()) {
+        <div class="alert alert-success" role="status">
+          {{ message() }}
+        </div>
+      }
+
+      <form
+        #authForm="ngForm"
+        (ngSubmit)="submit()"
+      >
+        <label for="email">Email address</label>
+
+        <input
+          id="email"
+          name="email"
+          type="email"
+          [(ngModel)]="email"
+          autocomplete="email"
+          placeholder="you@example.com"
+          [disabled]="loading()"
+          required
+          email
+        />
+
+        <label for="password">Password</label>
+
+        <input
+          id="password"
+          name="password"
+          type="password"
+          [(ngModel)]="password"
+          [attr.autocomplete]="
+            mode() === 'login'
+              ? 'current-password'
+              : 'new-password'
+          "
+          [minlength]="mode() === 'register' ? 12 : 1"
+          [disabled]="loading()"
+          placeholder="Enter your password"
+          required
+        />
+
+        @if (mode() === 'register') {
+          <p class="field-help">
+            Use at least 12 characters, including uppercase,
+            lowercase, a number, and a special character.
+          </p>
+        }
+
+        <button
+          class="primary-button"
+          type="submit"
+          [disabled]="authForm.invalid || loading()"
+        >
+          @if (loading()) {
+            Processing...
+          } @else if (mode() === 'login') {
+            Sign in
+          } @else {
+            Create account
+          }
+        </button>
+      </form>
+
+      <div class="auth-switch">
+        @if (mode() === 'login') {
+          <span>New to WealthPath?</span>
+
+          <button
+            class="text-button"
+            type="button"
+            [disabled]="loading()"
+            (click)="changeMode('register')"
+          >
+            Create an account
+          </button>
+        } @else {
+          <span>Already registered?</span>
+
+          <button
+            class="text-button"
+            type="button"
+            [disabled]="loading()"
+            (click)="changeMode('login')"
+          >
+            Sign in
+          </button>
+        }
+      </div>
+    </section>
+  </main>
+} @else {
+  <app-workspace />
+}
+
+<footer class="app-footer">
+  WealthPath &middot; Retirement Planning &amp; Financial Analytics
+</footer>

@@ -1,0 +1,315 @@
+<section class="panel">
+  <h2>Select a retirement strategy</h2>
+
+  <p class="muted">
+    Calculate the projected financial outcomes of one of
+    your saved retirement plans.
+  </p>
+
+  <div class="projection-controls">
+    <div class="selection-field">
+      <label for="projection-plan">Retirement plan</label>
+
+      <select
+        #planSelect
+        id="projection-plan"
+        [value]="selectedPlanId()"
+        [disabled]="loading()"
+        (change)="selectPlan(planSelect.value)"
+      >
+        <option value="">Select a retirement plan</option>
+
+        @for (plan of plans(); track plan.id) {
+          <option [value]="plan.id">
+            {{ plan.name }}
+          </option>
+        }
+      </select>
+    </div>
+
+    <button
+      class="primary-button"
+      [disabled]="loading() || !selectedPlan()"
+      (click)="calculate()"
+    >
+      {{ loading() ? 'Calculating...' : 'Calculate projection' }}
+    </button>
+  </div>
+
+  @if (plans().length === 0) {
+    <p class="muted">
+      Create a retirement plan under My retirement plans
+      before calculating a projection.
+    </p>
+  }
+
+  @if (selectedPlan(); as plan) {
+    <div class="assumptions">
+      <div>
+        <span>Current age</span>
+        <strong>{{ plan.assumptions.currentAge }}</strong>
+      </div>
+
+      <div>
+        <span>Retirement age</span>
+        <strong>{{ plan.assumptions.retirementAge }}</strong>
+      </div>
+
+      <div>
+        <span>Monthly contribution</span>
+        <strong>
+          {{ plan.assumptions.monthlyContribution | currency:'USD' }}
+        </strong>
+      </div>
+
+      <div>
+        <span>Expected annual return</span>
+        <strong>
+          {{ plan.assumptions.annualReturnPercent }}%
+        </strong>
+      </div>
+
+      <div>
+        <span>Annual inflation</span>
+        <strong>
+          {{ plan.assumptions.inflationRatePercent }}%
+        </strong>
+      </div>
+    </div>
+  }
+</section>
+
+@if (error()) {
+  <div class="alert alert-error" role="alert">
+    {{ error() }}
+  </div>
+}
+
+@if (loading()) {
+  <section class="panel empty-state" role="status">
+    Calculating your retirement projection...
+  </section>
+}
+
+@if (projection(); as result) {
+  <div class="projection-metrics">
+    <article class="panel metric">
+      <span>Projected retirement balance</span>
+
+      <strong class="primary-value">
+        {{ result.projectedBalance | currency:'USD' }}
+      </strong>
+
+      <small>Estimated nominal balance at retirement</small>
+    </article>
+
+    <article class="panel metric">
+      <span>Inflation-adjusted balance</span>
+
+      <strong>
+        {{ result.inflationAdjustedBalance | currency:'USD' }}
+      </strong>
+
+      <small>Estimated value in today's dollars</small>
+    </article>
+
+    <article class="panel metric">
+      <span>Total investment growth</span>
+
+      <strong
+        [class.negative-value]="result.totalInvestmentGrowth < 0"
+      >
+        {{ result.totalInvestmentGrowth | currency:'USD' }}
+      </strong>
+
+      <small>Growth beyond savings and contributions</small>
+    </article>
+
+    <article class="panel metric">
+      <span>Years until retirement</span>
+
+      <strong>{{ result.yearsUntilRetirement }}</strong>
+
+      <small>Retirement age {{ result.retirementAge }}</small>
+    </article>
+  </div>
+
+  <section class="panel">
+    <h2>Retirement balance over time</h2>
+
+    <p class="muted">
+      Compare nominal investment growth with
+      inflation-adjusted purchasing power.
+    </p>
+
+    <app-financial-line-chart
+      [points]="chartPoints()"
+      [series]="chartSeries"
+    />
+  </section>
+
+  <section class="panel">
+    <h2>Retirement balance composition</h2>
+
+    <p class="muted">
+      Understand how savings, contributions, and investment
+      growth contribute to the projected retirement balance.
+    </p>
+
+    @if (
+      result.projectedBalance > 0 &&
+      result.totalInvestmentGrowth >= 0
+    ) {
+      <div class="composition-bar" aria-hidden="true">
+        @for (item of composition(); track item.label) {
+          <div
+            [style.background-color]="item.color"
+            [style.width.%]="
+              item.amount / result.projectedBalance * 100
+            "
+          ></div>
+        }
+      </div>
+    }
+
+    <div class="composition-details">
+      @for (item of composition(); track item.label) {
+        <div class="composition-row">
+          <span
+            class="composition-marker"
+            [style.background-color]="item.color"
+          ></span>
+
+          <span>{{ item.label }}</span>
+
+          <strong>
+            {{ item.amount | currency:'USD' }}
+          </strong>
+        </div>
+      }
+
+      <div class="composition-total">
+        <strong>Total projected balance</strong>
+
+        <strong>
+          {{ result.projectedBalance | currency:'USD' }}
+        </strong>
+      </div>
+    </div>
+
+    <div class="contribution-summary">
+      <div>
+        <span>Monthly employee contribution</span>
+
+        <strong>
+          {{ result.monthlyContribution | currency:'USD' }}
+        </strong>
+      </div>
+
+      <div>
+        <span>Monthly employer contribution</span>
+
+        <strong>
+          {{ result.monthlyEmployerContribution | currency:'USD' }}
+        </strong>
+      </div>
+
+      <div>
+        <span>Combined monthly contribution</span>
+
+        <strong>
+          {{
+            result.monthlyContribution +
+            result.monthlyEmployerContribution | currency:'USD'
+          }}
+        </strong>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2>Annual financial projections</h2>
+
+    <p class="muted">
+      Review the calculated financial position at each age
+      until retirement.
+    </p>
+
+    <div class="table-container">
+      <table>
+        <thead>
+          <tr>
+            <th>Age</th>
+            <th>Projected balance</th>
+            <th>Inflation-adjusted</th>
+            <th>Employee contributions</th>
+            <th>Employer contributions</th>
+            <th>Investment growth</th>
+          </tr>
+        </thead>
+
+        <tbody>
+          @for (year of result.annualProjections; track year.age) {
+            <tr
+              [class.final-year]="year.age === result.retirementAge"
+            >
+              <td>{{ year.age }}</td>
+
+              <td>
+                {{ year.balance | currency:'USD' }}
+              </td>
+
+              <td>
+                {{ year.inflationAdjustedBalance | currency:'USD' }}
+              </td>
+
+              <td>
+                {{ year.totalEmployeeContributions | currency:'USD' }}
+              </td>
+
+              <td>
+                {{ year.totalEmployerContributions | currency:'USD' }}
+              </td>
+
+              <td>
+                {{ year.totalInvestmentGrowth | currency:'USD' }}
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+
+    <p class="muted table-footer">
+      {{ result.annualProjections.length }} annual records
+      covering ages {{ result.currentAge }}
+      through {{ result.retirementAge }}.
+    </p>
+  </section>
+
+  <section class="panel model-notes">
+    <h2>Understanding this projection</h2>
+
+    <p class="muted">
+      This deterministic projection assumes constant annual
+      returns, monthly contributions, salary, employer matching,
+      and inflation throughout the selected investment period.
+    </p>
+
+    <p class="muted">
+      Actual investment returns fluctuate. Taxes, fees,
+      contribution limits, and retirement withdrawals are not
+      included in this accumulation model. Monte Carlo analysis
+      provides an additional way to explore investment uncertainty.
+    </p>
+  </section>
+} @else if (!loading() && !error()) {
+  <section class="panel empty-state">
+    <h2>Your financial projection will appear here</h2>
+
+    <p class="muted">
+      Select a saved retirement plan and calculate its
+      financial outcomes to get started.
+    </p>
+  </section>
+}

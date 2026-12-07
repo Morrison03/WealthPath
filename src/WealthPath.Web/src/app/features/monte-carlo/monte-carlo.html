@@ -1,0 +1,552 @@
+<section class="panel">
+  <h2>Simulation configuration</h2>
+
+  <p class="muted">
+    Evaluate investment uncertainty using thousands of
+    hypothetical retirement savings paths.
+  </p>
+
+  <form
+    [formGroup]="form"
+    (ngSubmit)="runSimulation()"
+  >
+    <fieldset [disabled]="loading()">
+      <div class="form-grid">
+        <div class="field full-width">
+          <label for="simulation-plan">
+            Retirement plan
+          </label>
+
+          <select
+            id="simulation-plan"
+            formControlName="planId"
+          >
+            <option value="">
+              Select a retirement plan
+            </option>
+
+            @for (plan of plans(); track plan.id) {
+              <option [value]="plan.id">
+                {{ plan.name }}
+              </option>
+            }
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="savings-target">
+            Retirement savings target ($)
+          </label>
+
+          <input
+            id="savings-target"
+            type="number"
+            min="0"
+            max="1000000000000"
+            step="0.01"
+            formControlName="savingsTarget"
+          />
+
+          <small>
+            Target balance in nominal dollars at retirement.
+          </small>
+        </div>
+
+        <div class="field">
+          <label for="annual-volatility">
+            Annual market volatility (%)
+          </label>
+
+          <input
+            id="annual-volatility"
+            type="number"
+            min="0"
+            max="50"
+            step="0.1"
+            formControlName="annualVolatilityPercent"
+          />
+
+          <small>
+            Standard deviation of annual investment returns.
+          </small>
+        </div>
+
+        <div class="field">
+          <label for="simulation-count">
+            Number of simulations
+          </label>
+
+          <input
+            id="simulation-count"
+            type="number"
+            min="1"
+            max="20000"
+            step="1"
+            formControlName="simulationCount"
+          />
+
+          <small>
+            Between 1 and 20,000 simulation paths.
+          </small>
+        </div>
+
+        <div class="field">
+          <label for="random-seed">
+            Random seed
+          </label>
+
+          <input
+            id="random-seed"
+            type="number"
+            min="0"
+            max="2147483647"
+            step="1"
+            formControlName="seed"
+          />
+
+          <small>
+            Reuse the same seed for reproducible results.
+          </small>
+        </div>
+
+        <div class="execution-option full-width">
+          <label class="checkbox-label">
+            <input
+              type="checkbox"
+              formControlName="useParallel"
+            />
+
+            <span>
+              <strong>Enable parallel execution</strong>
+
+              <small>
+                Distribute simulation paths across multiple
+                processor workers.
+              </small>
+            </span>
+          </label>
+        </div>
+      </div>
+
+      @if (selectedPlan(); as plan) {
+        <div class="assumptions">
+          <div>
+            <span>Current age</span>
+            <strong>{{ plan.assumptions.currentAge }}</strong>
+          </div>
+
+          <div>
+            <span>Retirement age</span>
+            <strong>{{ plan.assumptions.retirementAge }}</strong>
+          </div>
+
+          <div>
+            <span>Initial savings</span>
+
+            <strong>
+              {{ plan.assumptions.currentSavings | currency:'USD' }}
+            </strong>
+          </div>
+
+          <div>
+            <span>Monthly contribution</span>
+
+            <strong>
+              {{ plan.assumptions.monthlyContribution | currency:'USD' }}
+            </strong>
+          </div>
+
+          <div>
+            <span>Expected annual return</span>
+
+            <strong>
+              {{ plan.assumptions.annualReturnPercent }}%
+            </strong>
+          </div>
+        </div>
+      }
+
+      @if (error()) {
+        <div class="alert alert-error" role="alert">
+          {{ error() }}
+        </div>
+      }
+
+      @if (plans().length === 0) {
+        <p class="muted">
+          Create a retirement plan before running a simulation.
+        </p>
+      }
+
+      <div class="form-actions">
+        <button
+          type="button"
+          class="secondary-button"
+          (click)="resetSettings()"
+        >
+          Reset settings
+        </button>
+
+        <button
+          type="submit"
+          class="primary-button"
+          [disabled]="loading() || plans().length === 0"
+        >
+          {{ loading() ? 'Running simulations...' : 'Run simulation' }}
+        </button>
+      </div>
+    </fieldset>
+  </form>
+</section>
+
+@if (loading()) {
+  <section class="panel empty-state" role="status">
+    <h2>Running Monte Carlo simulations</h2>
+
+    <p class="muted">
+      Calculating hypothetical investment outcomes...
+    </p>
+  </section>
+}
+
+@if (result(); as simulation) {
+  <div class="metrics">
+    <article class="panel metric">
+      <span>Savings target probability</span>
+
+      <strong class="primary-value">
+        {{ simulation.successProbabilityPercent | number:'1.0-4' }}%
+      </strong>
+
+      <small>
+        Simulated paths reaching
+        {{ simulation.savingsTarget | currency:'USD' }}
+      </small>
+    </article>
+
+    <article class="panel metric">
+      <span>Median retirement balance</span>
+
+      <strong>
+        {{ simulation.finalPercentiles.p50 | currency:'USD' }}
+      </strong>
+
+      <small>50th percentile outcome</small>
+    </article>
+
+    <article class="panel metric">
+      <span>Mean retirement balance</span>
+
+      <strong>
+        {{ simulation.meanFinalBalance | currency:'USD' }}
+      </strong>
+
+      <small>Average across all simulated paths</small>
+    </article>
+
+    <article class="panel metric">
+      <span>Simulations completed</span>
+
+      <strong>
+        {{ simulation.simulationCount | number }}
+      </strong>
+
+      <small>
+        {{
+          simulation.usedParallelExecution
+            ? 'Parallel execution'
+            : 'Sequential execution'
+        }}
+      </small>
+    </article>
+  </div>
+
+  <section class="panel">
+    <h2>Simulated retirement outcomes</h2>
+
+    <p class="muted">
+      Explore the annual percentile distribution of simulated
+      investment balances and compare it with the savings target.
+    </p>
+
+    <app-financial-line-chart
+      [points]="chartPoints()"
+      [series]="chartSeries"
+    />
+
+    <p class="muted chart-note">
+      Percentile curves represent the distribution of balances
+      at each age, rather than individual investment paths.
+      All displayed simulation balances are nominal.
+    </p>
+  </section>
+
+  <section class="panel">
+    <h2>Savings target analysis</h2>
+
+    <p class="muted">
+      Distribution of simulated outcomes above and below
+      the retirement savings target.
+    </p>
+
+    <div class="outcome-summary">
+      <div class="outcome-card">
+        <span>Successful simulations</span>
+
+        <strong class="success-value">
+          {{ simulation.successfulSimulations | number }}
+        </strong>
+
+        <small>
+          {{ simulation.successProbabilityPercent | number:'1.0-4' }}%
+        </small>
+      </div>
+
+      <div class="outcome-card">
+        <span>Unsuccessful simulations</span>
+
+        <strong>
+          {{ unsuccessfulSimulations() | number }}
+        </strong>
+
+        <small>
+          {{ unsuccessfulProbability() | number:'1.0-4' }}%
+        </small>
+      </div>
+    </div>
+
+    <div class="outcome-bar" aria-hidden="true">
+      <div
+        class="successful"
+        [style.width.%]="simulation.successProbabilityPercent"
+      ></div>
+
+      <div
+        class="unsuccessful"
+        [style.width.%]="unsuccessfulProbability()"
+      ></div>
+    </div>
+
+    <div class="outcome-legend">
+      <span>
+        <i class="legend-marker successful"></i>
+        Reached savings target
+      </span>
+
+      <span>
+        <i class="legend-marker unsuccessful"></i>
+        Below savings target
+      </span>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2>Retirement percentile distribution</h2>
+
+    <p class="muted">
+      Final simulated retirement balances at
+      age {{ simulation.finalPercentiles.age }}.
+    </p>
+
+    <div class="table-container">
+      <table>
+        <thead>
+          <tr>
+            <th>Percentile</th>
+            <th>Interpretation</th>
+            <th>Final balance</th>
+          </tr>
+        </thead>
+
+        <tbody>
+          <tr>
+            <td>P10</td>
+            <td>Lower 10th percentile</td>
+            <td>
+              {{ simulation.finalPercentiles.p10 | currency:'USD' }}
+            </td>
+          </tr>
+
+          <tr>
+            <td>P25</td>
+            <td>Lower quartile</td>
+            <td>
+              {{ simulation.finalPercentiles.p25 | currency:'USD' }}
+            </td>
+          </tr>
+
+          <tr class="highlight-row">
+            <td>P50</td>
+            <td>Median outcome</td>
+            <td>
+              {{ simulation.finalPercentiles.p50 | currency:'USD' }}
+            </td>
+          </tr>
+
+          <tr>
+            <td>P75</td>
+            <td>Upper quartile</td>
+            <td>
+              {{ simulation.finalPercentiles.p75 | currency:'USD' }}
+            </td>
+          </tr>
+
+          <tr>
+            <td>P90</td>
+            <td>Upper 90th percentile</td>
+            <td>
+              {{ simulation.finalPercentiles.p90 | currency:'USD' }}
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <p class="muted chart-note">
+      Approximately 80% of simulated final balances fall
+      between P10 and P90.
+    </p>
+  </section>
+
+  <section class="panel">
+    <h2>Simulation execution metrics</h2>
+
+    <p class="muted">
+      Performance measurements reported by the
+      C# simulation engine.
+    </p>
+
+    <div class="execution-metrics">
+      <div>
+        <span>Path generation runtime</span>
+
+        <strong>
+          {{ simulation.pathGenerationMilliseconds | number:'1.0-3' }} ms
+        </strong>
+      </div>
+
+      <div>
+        <span>Execution mode</span>
+
+        <strong>
+          {{
+            simulation.usedParallelExecution
+              ? 'Parallel'
+              : 'Sequential'
+          }}
+        </strong>
+      </div>
+
+      <div>
+        <span>Random seed</span>
+        <strong>{{ simulation.seed }}</strong>
+      </div>
+
+      <div>
+        <span>Expected annual return</span>
+
+        <strong>
+          {{ simulation.expectedAnnualReturnPercent }}%
+        </strong>
+      </div>
+
+      <div>
+        <span>Annual volatility</span>
+
+        <strong>
+          {{ simulation.annualVolatilityPercent }}%
+        </strong>
+      </div>
+
+      <div>
+        <span>Simulation paths</span>
+
+        <strong>
+          {{ simulation.simulationCount | number }}
+        </strong>
+      </div>
+    </div>
+
+    <p class="muted chart-note">
+      Runtime measures simulation path generation only.
+      It excludes percentile sorting, response serialization,
+      network transfer, and browser rendering.
+    </p>
+  </section>
+
+  <section class="panel">
+    <h2>Annual percentile history</h2>
+
+    <div class="table-container annual-table">
+      <table>
+        <thead>
+          <tr>
+            <th>Age</th>
+            <th>P10</th>
+            <th>P25</th>
+            <th>P50</th>
+            <th>P75</th>
+            <th>P90</th>
+          </tr>
+        </thead>
+
+        <tbody>
+          @for (
+            year of simulation.annualPercentiles;
+            track year.age
+          ) {
+            <tr
+              [class.highlight-row]="
+                year.age === simulation.finalPercentiles.age
+              "
+            >
+              <td>{{ year.age }}</td>
+              <td>{{ year.p10 | currency:'USD' }}</td>
+              <td>{{ year.p25 | currency:'USD' }}</td>
+              <td>{{ year.p50 | currency:'USD' }}</td>
+              <td>{{ year.p75 | currency:'USD' }}</td>
+              <td>{{ year.p90 | currency:'USD' }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+
+    <p class="muted chart-note">
+      {{ simulation.annualPercentiles.length }}
+      annual percentile records.
+    </p>
+  </section>
+
+  <section class="panel">
+    <h2>Understanding Monte Carlo analysis</h2>
+
+    <p class="muted">
+      WealthPath generates independent hypothetical annual
+      investment returns using a lognormal gross-return model.
+      The expected return and volatility are held constant
+      throughout the investment period.
+    </p>
+
+    <p class="muted">
+      Salary, contributions, and employer matching are assumed
+      to remain constant. Taxes, fees, retirement withdrawals,
+      and changing market conditions are not modeled.
+    </p>
+
+    <p class="muted">
+      The calculated probability measures simulated attainment
+      of a nominal savings target. It is not a guarantee of
+      future investment performance or retirement income adequacy.
+    </p>
+  </section>
+} @else if (!loading() && !error()) {
+  <section class="panel empty-state">
+    <h2>Your simulation results will appear here</h2>
+
+    <p class="muted">
+      Select a retirement plan, configure the simulation
+      settings, and run your financial analysis.
+    </p>
+  </section>
+}

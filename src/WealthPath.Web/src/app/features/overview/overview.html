@@ -1,0 +1,381 @@
+@if (!loaded()) {
+  <section class="panel empty-state" role="status">
+    <h2>Retirement plans are not available yet</h2>
+
+    <p>
+      Your retirement overview will become available
+      once your saved strategies have been loaded.
+      Use Refresh plans to retry if necessary.
+    </p>
+  </section>
+} @else if (plans().length === 0) {
+  <section class="hero empty-hero">
+    <span class="hero-eyebrow">YOUR FINANCIAL FUTURE</span>
+
+    <h2>Start planning your retirement.</h2>
+
+    <p>
+      Create your first retirement strategy to explore
+      future savings, investment growth, and financial
+      uncertainty.
+    </p>
+
+    <button
+      class="hero-button"
+      type="button"
+      (click)="openPage('plans')"
+    >
+      Manage retirement plans
+    </button>
+  </section>
+} @else {
+  <section class="panel strategy-selector">
+    <div class="strategy-heading">
+      <span class="eyebrow">PERSONALIZED OUTLOOK</span>
+
+      <h2>Select your retirement strategy</h2>
+
+      <p class="muted">
+        Review the estimated financial outcomes of
+        one saved retirement plan.
+      </p>
+    </div>
+
+    <div class="selection-controls">
+      <div class="selection-field">
+        <label for="overview-plan">
+          Retirement strategy
+        </label>
+
+        <select
+          #planSelect
+          id="overview-plan"
+          [value]="selectedPlan()?.id"
+          [disabled]="loading()"
+          (change)="selectPlan(planSelect.value)"
+        >
+          @for (plan of plans(); track plan.id) {
+            <option [value]="plan.id">
+              {{ plan.name }}
+            </option>
+          }
+        </select>
+      </div>
+
+      <button
+        class="primary-button"
+        type="button"
+        [disabled]="loading()"
+        (click)="calculateOverview()"
+      >
+        {{
+          loading()
+            ? 'Calculating...'
+            : 'Calculate outlook'
+        }}
+      </button>
+    </div>
+
+    @if (error()) {
+      <div class="alert alert-error" role="alert">
+        {{ error() }}
+      </div>
+    }
+  </section>
+
+  @if (selectedPlan(); as plan) {
+    <section class="hero">
+      <div class="hero-heading">
+        <div>
+          <span class="hero-eyebrow">
+            YOUR SELECTED STRATEGY
+          </span>
+
+          <h2>{{ plan.name }}</h2>
+        </div>
+
+        <span class="hero-label">
+          Retirement age {{ plan.assumptions.retirementAge }}
+        </span>
+      </div>
+
+      @if (projection(); as result) {
+        <span class="balance-label">
+          Projected retirement balance
+        </span>
+
+        <strong class="hero-balance">
+          {{ result.projectedBalance | currency:'USD' }}
+        </strong>
+
+        <p>
+          Estimated nominal savings at retirement
+          under your selected financial assumptions.
+        </p>
+
+        <div class="hero-details">
+          <div>
+            <span>Current savings</span>
+
+            <strong>
+              {{ result.initialSavings | currency:'USD' }}
+            </strong>
+          </div>
+
+          <div>
+            <span>Investment horizon</span>
+
+            <strong>
+              {{ result.yearsUntilRetirement }} years
+            </strong>
+          </div>
+
+          <div>
+            <span>Expected annual return</span>
+
+            <strong>
+              {{ plan.assumptions.annualReturnPercent }}%
+            </strong>
+          </div>
+        </div>
+      } @else {
+        <span class="balance-label">
+          Current retirement savings
+        </span>
+
+        <strong class="hero-balance">
+          {{ plan.assumptions.currentSavings | currency:'USD' }}
+        </strong>
+
+        <p>
+          {{
+            loading()
+              ? 'Calculating your financial outlook...'
+              : 'Calculate your outlook to view the estimated retirement balance.'
+          }}
+        </p>
+
+        <div class="hero-details">
+          <div>
+            <span>Current age</span>
+
+            <strong>
+              {{ plan.assumptions.currentAge }}
+            </strong>
+          </div>
+
+          <div>
+            <span>Monthly employee contribution</span>
+
+            <strong>
+              {{
+                plan.assumptions.monthlyContribution
+                  | currency:'USD'
+              }}
+            </strong>
+          </div>
+
+          <div>
+            <span>Expected annual return</span>
+
+            <strong>
+              {{ plan.assumptions.annualReturnPercent }}%
+            </strong>
+          </div>
+        </div>
+      }
+    </section>
+  }
+
+  @if (loading()) {
+    <div class="loading-state" role="status">
+      <span class="spinner" aria-hidden="true"></span>
+      Calculating your retirement outlook...
+    </div>
+  }
+
+  <section
+    class="metrics"
+    aria-label="Retirement financial summary"
+  >
+    <article class="panel metric">
+      <span>Inflation-adjusted balance</span>
+
+      <strong>
+        {{
+          projection()
+            ? (projection()!.inflationAdjustedBalance | currency:'USD')
+            : '—'
+        }}
+      </strong>
+
+      <small>Estimated value in today's dollars</small>
+    </article>
+
+    <article class="panel metric">
+      <span>Combined monthly savings</span>
+
+      <strong>
+        {{
+          monthlySavings() === null
+            ? '—'
+            : (monthlySavings() | currency:'USD')
+        }}
+      </strong>
+
+      <small>Employee and employer contributions</small>
+    </article>
+
+    <article class="panel metric">
+      <span>Projected investment growth</span>
+
+      <strong
+        [class.negative-value]="
+          (projection()?.totalInvestmentGrowth ?? 0) < 0
+        "
+      >
+        {{
+          projection()
+            ? (projection()!.totalInvestmentGrowth | currency:'USD')
+            : '—'
+        }}
+      </strong>
+
+      <small>Growth beyond savings and contributions</small>
+    </article>
+
+    <article class="panel metric">
+      <span>Saved retirement strategies</span>
+
+      <strong>{{ totalPlans() }}</strong>
+
+      <small>Private plans available for analysis</small>
+    </article>
+  </section>
+
+  @if (projection()) {
+    <section class="panel chart-panel">
+      <div class="section-heading">
+        <div>
+          <h2>Your financial growth</h2>
+
+          <p class="muted">
+            Explore nominal and inflation-adjusted savings
+            throughout the selected investment period.
+          </p>
+        </div>
+
+        <button
+          class="text-button"
+          type="button"
+          (click)="openPage('projections')"
+        >
+          View detailed projections →
+        </button>
+      </div>
+
+      <app-financial-line-chart
+        [points]="chartPoints()"
+        [series]="chartSeries"
+      />
+    </section>
+  }
+}
+
+<section class="panel explore-panel">
+  <span class="eyebrow">FINANCIAL PLANNING TOOLS</span>
+
+  <h2>Explore your finances</h2>
+
+  <p class="muted">
+    Build and evaluate retirement strategies using
+    WealthPath's financial planning tools.
+  </p>
+
+  <div class="tool-grid">
+    <button
+      class="tool-card"
+      type="button"
+      (click)="openPage('plans')"
+    >
+      <span class="tool-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none">
+          <rect x="3" y="5" width="18" height="15" rx="2"/>
+          <path d="M3 9h18M15 14h3"/>
+        </svg>
+      </span>
+
+      <strong>Manage retirement plans</strong>
+
+      <span class="tool-description">
+        Create and update your financial assumptions.
+      </span>
+
+      <span class="tool-link">Manage plans →</span>
+    </button>
+
+    <button
+      class="tool-card"
+      type="button"
+      (click)="openPage('projections')"
+    >
+      <span class="tool-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none">
+          <path d="M3 3v18h18M6 16l5-5 4 3 6-8"/>
+        </svg>
+      </span>
+
+      <strong>Retirement projections</strong>
+
+      <span class="tool-description">
+        Analyze investment growth and purchasing power.
+      </span>
+
+      <span class="tool-link">Explore projections →</span>
+    </button>
+
+    <button
+      class="tool-card"
+      type="button"
+      (click)="openPage('monte-carlo')"
+    >
+      <span class="tool-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none">
+          <path d="M3 3v18h18M6 17l5-7 4 4 6-9"/>
+          <path d="M6 18l5-3 4 2 6-4"/>
+        </svg>
+      </span>
+
+      <strong>Retirement risk analysis</strong>
+
+      <span class="tool-description">
+        Explore investment uncertainty with Monte Carlo simulations.
+      </span>
+
+      <span class="tool-link">Analyze risk →</span>
+    </button>
+
+    <button
+      class="tool-card"
+      type="button"
+      (click)="openPage('comparison')"
+    >
+      <span class="tool-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none">
+          <path d="M3 3v18h18"/>
+          <rect x="6" y="12" width="3" height="6" rx="1"/>
+          <rect x="11" y="8" width="3" height="10" rx="1"/>
+          <rect x="16" y="4" width="3" height="14" rx="1"/>
+        </svg>
+      </span>
+
+      <strong>Compare strategies</strong>
+
+      <span class="tool-description">
+        Evaluate multiple retirement plans side by side.
+      </span>
+
+      <span class="tool-link">Compare plans →</span>
+    </button>
+  </div>
+</section>

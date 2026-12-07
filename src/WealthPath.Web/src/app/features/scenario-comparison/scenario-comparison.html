@@ -1,0 +1,843 @@
+<section class="panel">
+  <h2>Select retirement strategies</h2>
+
+  <p class="muted">
+    Select two to five saved retirement plans and designate
+    one as your baseline strategy.
+  </p>
+
+  <div class="plan-list">
+    @for (plan of plans(); track plan.id) {
+      <div
+        class="plan-option"
+        [class.selected]="selectedIds().includes(plan.id)"
+      >
+        <label class="plan-selection">
+          <input
+            #planCheckbox
+            type="checkbox"
+            [checked]="selectedIds().includes(plan.id)"
+            [disabled]="
+              loading() ||
+              (
+                selectedCount() >= 5 &&
+                !selectedIds().includes(plan.id)
+              )
+            "
+            (change)="togglePlan(plan.id, planCheckbox.checked)"
+          />
+
+          <div>
+            <strong>{{ plan.name }}</strong>
+
+            <small>
+              Retirement age {{ plan.assumptions.retirementAge }}
+              ·
+              {{ plan.assumptions.monthlyContribution | currency:'USD' }}
+              per month
+            </small>
+          </div>
+        </label>
+
+        @if (baselineId() === plan.id) {
+          <span class="baseline-label">Baseline</span>
+        }
+      </div>
+    }
+  </div>
+
+  @if (plans().length < 2) {
+    <p class="muted">
+      Create at least two retirement plans before
+      performing a comparison.
+    </p>
+  }
+
+  <div class="selection-summary">
+    {{ selectedCount() }} of 5 plans selected
+  </div>
+
+  @if (selectedCount() > 0) {
+    <div class="field">
+      <label for="baseline-plan">Baseline strategy</label>
+
+      <select
+        #baselineSelect
+        id="baseline-plan"
+        [value]="baselineId()"
+        [disabled]="loading()"
+        (change)="setBaseline(baselineSelect.value)"
+      >
+        @for (plan of selectedPlans(); track plan.id) {
+          <option [value]="plan.id">
+            {{ plan.name }}
+          </option>
+        }
+      </select>
+
+      <small>
+        Financial differences will be measured
+        relative to this strategy.
+      </small>
+    </div>
+  }
+</section>
+
+<section class="panel">
+  <h2>Shared simulation settings</h2>
+
+  <p class="muted">
+    Every selected strategy uses the same savings target,
+    market volatility, simulation count, and random seed.
+  </p>
+
+  <form
+    [formGroup]="form"
+    (ngSubmit)="compare()"
+  >
+    <fieldset [disabled]="loading()">
+      <div class="form-grid">
+        <div class="field">
+          <label for="comparison-target">
+            Retirement savings target ($)
+          </label>
+
+          <input
+            id="comparison-target"
+            type="number"
+            min="0"
+            max="1000000000000"
+            step="0.01"
+            formControlName="savingsTarget"
+          />
+
+          <small>
+            Nominal savings target at retirement.
+          </small>
+        </div>
+
+        <div class="field">
+          <label for="comparison-volatility">
+            Annual market volatility (%)
+          </label>
+
+          <input
+            id="comparison-volatility"
+            type="number"
+            min="0"
+            max="50"
+            step="0.1"
+            formControlName="annualVolatilityPercent"
+          />
+        </div>
+
+        <div class="field">
+          <label for="comparison-count">
+            Simulations per strategy
+          </label>
+
+          <input
+            id="comparison-count"
+            type="number"
+            min="1"
+            max="10000"
+            step="1"
+            formControlName="simulationCount"
+          />
+
+          <small>
+            Maximum of 10,000 paths per strategy.
+          </small>
+        </div>
+
+        <div class="field">
+          <label for="comparison-seed">
+            Random seed
+          </label>
+
+          <input
+            id="comparison-seed"
+            type="number"
+            min="0"
+            max="2147483647"
+            step="1"
+            formControlName="seed"
+          />
+        </div>
+
+        <div class="execution-option full-width">
+          <label class="checkbox-label">
+            <input
+              type="checkbox"
+              formControlName="useParallel"
+            />
+
+            <span>
+              <strong>Enable parallel execution</strong>
+
+              <small>
+                Generate simulation paths using
+                multiple processor workers.
+              </small>
+            </span>
+          </label>
+        </div>
+      </div>
+
+      <div class="workload">
+        <span>Total requested simulation paths</span>
+
+        <strong>
+          {{
+            selectedCount() *
+            form.controls.simulationCount.value | number
+          }}
+        </strong>
+      </div>
+
+      @if (unsupportedPlans().length > 0) {
+        <p class="alert alert-error" role="alert">
+          One or more selected plans contain annual return
+          assumptions outside the supported Monte Carlo range
+          of -50% to 30%.
+        </p>
+      }
+
+      @if (error()) {
+        <div class="alert alert-error" role="alert">
+          {{ error() }}
+        </div>
+      }
+
+      <div class="actions">
+        <button
+          type="button"
+          class="secondary-button"
+          (click)="resetSettings()"
+        >
+          Reset settings
+        </button>
+
+        <button
+          type="submit"
+          class="primary-button"
+          [disabled]="loading() || plans().length < 2"
+        >
+          {{
+            loading()
+              ? 'Comparing strategies...'
+              : 'Compare strategies'
+          }}
+        </button>
+      </div>
+    </fieldset>
+  </form>
+</section>
+
+@if (loading()) {
+  <section class="panel empty-state" role="status">
+    <h2>Comparing retirement strategies</h2>
+
+    <p class="muted">
+      Generating financial projections and statistical
+      simulation results...
+    </p>
+  </section>
+}
+
+@if (result(); as comparison) {
+  <div class="metrics">
+    <article class="panel metric">
+      <span>Strategies compared</span>
+
+      <strong>{{ comparison.scenarioCount }}</strong>
+    </article>
+
+    <article class="panel metric">
+      <span>Total simulated paths</span>
+
+      <strong>
+        {{ comparison.totalSimulations | number }}
+      </strong>
+    </article>
+
+    <article class="panel metric">
+      <span>Shared savings target</span>
+
+      <strong>
+        {{ comparison.savingsTarget | currency:'USD' }}
+      </strong>
+    </article>
+  </div>
+
+  <section class="panel">
+    <h2>Projected retirement balances</h2>
+
+    <p class="muted">
+      Estimated nominal balances at each strategy's
+      designated retirement age.
+    </p>
+
+    <div class="comparison-bars">
+      @for (
+        scenario of comparison.scenarios;
+        track scenario.planId;
+        let i = $index
+      ) {
+        <div class="bar-item">
+          <div class="bar-heading">
+            <div>
+              <strong>{{ scenario.planName }}</strong>
+
+              @if (scenario.isBaseline) {
+                <span class="baseline-label">Baseline</span>
+              }
+
+              <small>
+                Retirement age
+                {{ scenario.assumptions.retirementAge }}
+              </small>
+            </div>
+
+            <strong>
+              {{
+                scenario.projection.projectedBalance
+                  | currency:'USD'
+              }}
+            </strong>
+          </div>
+
+          <div class="bar-track" aria-hidden="true">
+            <div
+              [style.background-color]="colorAt(i)"
+              [style.width.%]="
+                scenario.projection.projectedBalance /
+                maximumProjectedBalance() * 100
+              "
+            ></div>
+          </div>
+        </div>
+      }
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2>Comparative retirement growth</h2>
+
+    <p class="muted">
+      Compare projected investment balances across the
+      complete investment period of each retirement strategy.
+    </p>
+
+    @if (chartPoints().length > 0) {
+      <app-financial-line-chart
+        [points]="chartPoints()"
+        [series]="chartSeries()"
+      />
+
+      <p class="muted note">
+        Each strategy begins at its current age and ends
+        at its designated retirement age. Endpoint markers
+        identify the final projected balance.
+      </p>
+
+      <p class="muted note">
+        Identical financial assumptions may produce
+        overlapping growth lines. Different colors and line
+        patterns help distinguish those strategies.
+        Balances outside a strategy's projection period
+        are not estimated or displayed as zero.
+      </p>
+    } @else {
+      <p class="empty-state">
+        No annual financial projection data is available
+        for the selected retirement strategies.
+      </p>
+    }
+  </section>
+
+  <section class="panel">
+    <h2>Savings target probability</h2>
+
+    <p class="muted">
+      Percentage of simulated paths that reach the shared
+      savings target by each strategy's retirement age.
+    </p>
+
+    <div class="comparison-bars">
+      @for (
+        scenario of comparison.scenarios;
+        track scenario.planId;
+        let i = $index
+      ) {
+        <div class="bar-item">
+          <div class="bar-heading">
+            <div>
+              <strong>{{ scenario.planName }}</strong>
+
+              <small>
+                {{
+                  scenario.simulation.successfulSimulations
+                    | number
+                }}
+                of
+                {{
+                  scenario.simulation.simulationCount
+                    | number
+                }}
+                successful paths
+              </small>
+            </div>
+
+            <strong>
+              {{
+                scenario.simulation.successProbabilityPercent
+                  | number:'1.0-4'
+              }}%
+            </strong>
+          </div>
+
+          <div class="bar-track" aria-hidden="true">
+            <div
+              [style.background-color]="colorAt(i)"
+              [style.width.%]="
+                scenario.simulation.successProbabilityPercent
+              "
+            ></div>
+          </div>
+        </div>
+      }
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2>Side-by-side financial comparison</h2>
+
+    <div class="table-container">
+      <table>
+        <thead>
+          <tr>
+            <th>Financial metric</th>
+
+            @for (
+              scenario of comparison.scenarios;
+              track scenario.planId
+            ) {
+              <th>
+                {{ scenario.planName }}
+
+                @if (scenario.isBaseline) {
+                  <span class="baseline-label">Baseline</span>
+                }
+              </th>
+            }
+          </tr>
+        </thead>
+
+        <tbody>
+          <tr>
+            <td>Current age</td>
+
+            @for (s of comparison.scenarios; track s.planId) {
+              <td>{{ s.assumptions.currentAge }}</td>
+            }
+          </tr>
+
+          <tr>
+            <td>Retirement age</td>
+
+            @for (s of comparison.scenarios; track s.planId) {
+              <td>{{ s.assumptions.retirementAge }}</td>
+            }
+          </tr>
+
+          <tr>
+            <td>Current savings</td>
+
+            @for (s of comparison.scenarios; track s.planId) {
+              <td>
+                {{
+                  s.assumptions.currentSavings
+                    | currency:'USD'
+                }}
+              </td>
+            }
+          </tr>
+
+          <tr>
+            <td>Monthly employee contribution</td>
+
+            @for (s of comparison.scenarios; track s.planId) {
+              <td>
+                {{
+                  s.projection.monthlyContribution
+                    | currency:'USD'
+                }}
+              </td>
+            }
+          </tr>
+
+          <tr>
+            <td>Monthly employer contribution</td>
+
+            @for (s of comparison.scenarios; track s.planId) {
+              <td>
+                {{
+                  s.projection.monthlyEmployerContribution
+                    | currency:'USD'
+                }}
+              </td>
+            }
+          </tr>
+
+          <tr>
+            <td>Expected annual return</td>
+
+            @for (s of comparison.scenarios; track s.planId) {
+              <td>
+                {{ s.assumptions.annualReturnPercent }}%
+              </td>
+            }
+          </tr>
+
+          <tr>
+            <td>Annual inflation</td>
+
+            @for (s of comparison.scenarios; track s.planId) {
+              <td>
+                {{ s.assumptions.inflationRatePercent }}%
+              </td>
+            }
+          </tr>
+
+          <tr class="highlight-row">
+            <td>Projected retirement balance</td>
+
+            @for (s of comparison.scenarios; track s.planId) {
+              <td>
+                {{
+                  s.projection.projectedBalance
+                    | currency:'USD'
+                }}
+              </td>
+            }
+          </tr>
+
+          <tr>
+            <td>Inflation-adjusted balance</td>
+
+            @for (s of comparison.scenarios; track s.planId) {
+              <td>
+                {{
+                  s.projection.inflationAdjustedBalance
+                    | currency:'USD'
+                }}
+              </td>
+            }
+          </tr>
+
+          <tr>
+            <td>Total investment growth</td>
+
+            @for (s of comparison.scenarios; track s.planId) {
+              <td>
+                {{
+                  s.projection.totalInvestmentGrowth
+                    | currency:'USD'
+                }}
+              </td>
+            }
+          </tr>
+
+          <tr>
+            <td>Mean simulated balance</td>
+
+            @for (s of comparison.scenarios; track s.planId) {
+              <td>
+                {{
+                  s.simulation.meanFinalBalance
+                    | currency:'USD'
+                }}
+              </td>
+            }
+          </tr>
+
+          <tr>
+            <td>P10 simulated balance</td>
+
+            @for (s of comparison.scenarios; track s.planId) {
+              <td>
+                {{
+                  s.simulation.finalPercentiles.p10
+                    | currency:'USD'
+                }}
+              </td>
+            }
+          </tr>
+
+          <tr>
+            <td>P50 median simulated balance</td>
+
+            @for (s of comparison.scenarios; track s.planId) {
+              <td>
+                {{
+                  s.simulation.finalPercentiles.p50
+                    | currency:'USD'
+                }}
+              </td>
+            }
+          </tr>
+
+          <tr>
+            <td>P90 simulated balance</td>
+
+            @for (s of comparison.scenarios; track s.planId) {
+              <td>
+                {{
+                  s.simulation.finalPercentiles.p90
+                    | currency:'USD'
+                }}
+              </td>
+            }
+          </tr>
+
+          <tr class="highlight-row">
+            <td>Savings target probability</td>
+
+            @for (s of comparison.scenarios; track s.planId) {
+              <td>
+                {{
+                  s.simulation.successProbabilityPercent
+                    | number:'1.0-4'
+                }}%
+              </td>
+            }
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2>Differences against baseline</h2>
+
+    <p class="muted">
+      Positive and negative differences are calculated
+      relative to the designated baseline strategy.
+    </p>
+
+    <div class="difference-grid">
+      @for (
+        scenario of comparison.scenarios;
+        track scenario.planId
+      ) {
+        @if (!scenario.isBaseline) {
+          <article class="difference-card">
+            <h3>{{ scenario.planName }}</h3>
+
+            <dl>
+              <div>
+                <dt>Projected balance difference</dt>
+
+                <dd
+                  [class.positive]="
+                    scenario.projectedBalanceDifference > 0
+                  "
+                  [class.negative]="
+                    scenario.projectedBalanceDifference < 0
+                  "
+                >
+                  {{
+                    scenario.projectedBalanceDifference > 0
+                      ? '+'
+                      : ''
+                  }}{{
+                    scenario.projectedBalanceDifference
+                      | currency:'USD'
+                  }}
+                </dd>
+              </div>
+
+              <div>
+                <dt>Projected balance change</dt>
+
+                <dd
+                  [class.positive]="
+                    (scenario.projectedBalanceChangePercent ?? 0) > 0
+                  "
+                  [class.negative]="
+                    (scenario.projectedBalanceChangePercent ?? 0) < 0
+                  "
+                >
+                  @if (
+                    scenario.projectedBalanceChangePercent !== null
+                  ) {
+                    {{
+                      scenario.projectedBalanceChangePercent > 0
+                        ? '+'
+                        : ''
+                    }}{{
+                      scenario.projectedBalanceChangePercent
+                        | number:'1.2-2'
+                    }}%
+                  } @else {
+                    Not applicable
+                  }
+                </dd>
+              </div>
+
+              <div>
+                <dt>Inflation-adjusted difference</dt>
+
+                <dd
+                  [class.positive]="
+                    scenario.inflationAdjustedBalanceDifference > 0
+                  "
+                  [class.negative]="
+                    scenario.inflationAdjustedBalanceDifference < 0
+                  "
+                >
+                  {{
+                    scenario.inflationAdjustedBalanceDifference > 0
+                      ? '+'
+                      : ''
+                  }}{{
+                    scenario.inflationAdjustedBalanceDifference
+                      | currency:'USD'
+                  }}
+                </dd>
+              </div>
+
+              <div>
+                <dt>Median simulated balance difference</dt>
+
+                <dd
+                  [class.positive]="
+                    scenario.medianBalanceDifference > 0
+                  "
+                  [class.negative]="
+                    scenario.medianBalanceDifference < 0
+                  "
+                >
+                  {{
+                    scenario.medianBalanceDifference > 0
+                      ? '+'
+                      : ''
+                  }}{{
+                    scenario.medianBalanceDifference
+                      | currency:'USD'
+                  }}
+                </dd>
+              </div>
+
+              <div>
+                <dt>Savings probability difference</dt>
+
+                <dd
+                  [class.positive]="
+                    scenario.successProbabilityDifferencePercentagePoints > 0
+                  "
+                  [class.negative]="
+                    scenario.successProbabilityDifferencePercentagePoints < 0
+                  "
+                >
+                  {{
+                    scenario.successProbabilityDifferencePercentagePoints > 0
+                      ? '+'
+                      : ''
+                  }}{{
+                    scenario.successProbabilityDifferencePercentagePoints
+                      | number:'1.2-4'
+                  }} pp
+                </dd>
+              </div>
+            </dl>
+          </article>
+        }
+      }
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2>Comparison execution metrics</h2>
+
+    <div class="table-container">
+      <table>
+        <thead>
+          <tr>
+            <th>Retirement strategy</th>
+            <th>Simulation paths</th>
+            <th>Path generation time</th>
+          </tr>
+        </thead>
+
+        <tbody>
+          @for (
+            scenario of comparison.scenarios;
+            track scenario.planId
+          ) {
+            <tr>
+              <td>{{ scenario.planName }}</td>
+
+              <td>
+                {{
+                  scenario.simulation.simulationCount
+                    | number
+                }}
+              </td>
+
+              <td>
+                {{
+                  scenario.simulation.pathGenerationMilliseconds
+                    | number:'1.0-3'
+                }} ms
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+
+    <p class="muted note">
+      Execution mode:
+      {{
+        comparison.usedParallelExecution
+          ? 'Parallel'
+          : 'Sequential'
+      }}.
+      Random seed: {{ comparison.seed }}.
+      Annual volatility: {{ comparison.annualVolatilityPercent }}%.
+    </p>
+
+    <p class="muted note">
+      Runtime measures path generation for each strategy,
+      not total comparison response time.
+    </p>
+  </section>
+
+  <section class="panel">
+    <h2>Understanding this comparison</h2>
+
+    <p class="muted">
+      Shared simulation settings and random seeds help isolate
+      differences caused by retirement plan assumptions.
+    </p>
+
+    <p class="muted">
+      Strategies may have different retirement ages and
+      investment horizons. A larger final balance does not
+      necessarily represent a better overall retirement strategy.
+      Simulated savings probabilities are not guarantees of
+      future performance or retirement income adequacy.
+    </p>
+  </section>
+} @else if (!loading() && !error()) {
+  <section class="panel empty-state">
+    <h2>Your comparison results will appear here</h2>
+
+    <p class="muted">
+      Select at least two saved retirement strategies
+      and calculate their comparative financial outcomes.
+    </p>
+  </section>
+}
