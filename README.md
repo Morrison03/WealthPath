@@ -7,7 +7,7 @@ WealthPath is a full-stack retirement planning application built with C#, ASP.NE
 
 The project demonstrates layered software architecture, financial modeling, REST API development, relational database persistence, parallel programming, authentication, automated testing, and interactive financial visualization.
 
-![WealthPath Financial Analytics](docs/screenshots/WealthPath Comparison Prt3.png)
+![WealthPath Financial Analytics](docs/screenshots/WealthPath%20Comparison%20Prt3.png)
 
 ## Technology Stack
 
@@ -85,14 +85,14 @@ The project demonstrates layered software architecture, financial modeling, REST
 
 The personalized financial dashboard displays projected retirement balances, inflation-adjusted savings, investment growth, and interactive financial charts.
 
-![Retirement Overview](docs/screenshots/WealthPath Overview Prt1.png)
+![Retirement Overview](docs/screenshots/WealthPath%20Overview%20Prt1.png)
 
-![Financial Growth Dashboard](docs/screenshots/WealthPath Overview Prt2.png)
+![Financial Growth Dashboard](docs/screenshots/WealthPath%20Overview%20Prt2.png)
 
 <details>
 <summary>Additional overview screenshot</summary>
 
-![Financial Planning Tools](docs/screenshots/WealthPath Overview Prt3.png)
+![Financial Planning Tools](docs/screenshots/WealthPath%20Overview%20Prt3.png)
 
 </details>
 
@@ -100,22 +100,22 @@ The personalized financial dashboard displays projected retirement balances, inf
 
 Users can create, view, modify, and delete personalized retirement strategies persisted in SQL Server.
 
-![Retirement Plan Management](docs/screenshots/WealthPath Retirement Plans.png)
+![Retirement Plan Management](docs/screenshots/WealthPath%20Retirement%20Plans.png)
 
 ### Financial Projections
 
 Interactive visualizations calculate nominal retirement balances, inflation-adjusted purchasing power, employee contributions, employer matching, and investment growth.
 
-![Retirement Projection Results](docs/screenshots/WealthPath Projections Prt1.png)
+![Retirement Projection Results](docs/screenshots/WealthPath%20Projections%20Prt1.png)
 
-![Interactive Retirement Growth Chart](docs/screenshots/WealthPath Projections Prt2.png)
+![Interactive Retirement Growth Chart](docs/screenshots/WealthPath%20Projections%20Prt2.png)
 
 <details>
 <summary>Additional financial projection screenshots</summary>
 
-![Retirement Balance Composition](docs/screenshots/WealthPath Projections Prt3.png)
+![Retirement Balance Composition](docs/screenshots/WealthPath%20Projections%20Prt3.png)
 
-![Annual Financial Projections](docs/screenshots/WealthPath Projections Prt4.png)
+![Annual Financial Projections](docs/screenshots/WealthPath%20Projections%20Prt4.png)
 
 </details>
 
@@ -123,18 +123,18 @@ Interactive visualizations calculate nominal retirement balances, inflation-adju
 
 The parallelized C# simulation engine evaluates thousands of hypothetical investment paths, calculates savings target probabilities, and visualizes statistical uncertainty through percentile distributions.
 
-![Monte Carlo Simulation Results](docs/screenshots/WealthPath Risk Analysis Prt2.png)
+![Monte Carlo Simulation Results](docs/screenshots/WealthPath%20Risk%20Analysis%20Prt2.png)
 
-![Monte Carlo Percentile Visualization](docs/screenshots/WealthPath Risk Analysis Prt3.png)
+![Monte Carlo Percentile Visualization](docs/screenshots/WealthPath%20Risk%20Analysis%20Prt3.png)
 
 <details>
 <summary>Simulation configuration, percentile distributions, and execution metrics</summary>
 
-![Simulation Configuration](docs/screenshots/WealthPath Risk Analysis Prt1.png)
+![Simulation Configuration](docs/screenshots/WealthPath%20Risk%20Analysis%20Prt1.png)
 
-![Savings Target and Percentile Distribution](docs/screenshots/WealthPath Risk Analysis Prt4.png)
+![Savings Target and Percentile Distribution](docs/screenshots/WealthPath%20Risk%20Analysis%20Prt4.png)
 
-![Simulation Execution Metrics](docs/screenshots/WealthPath Risk Analysis Prt5.png)
+![Simulation Execution Metrics](docs/screenshots/WealthPath%20Risk%20Analysis%20Prt5.png)
 
 </details>
 
@@ -142,20 +142,20 @@ The parallelized C# simulation engine evaluates thousands of hypothetical invest
 
 Users can compare multiple retirement strategies through deterministic projections, Monte Carlo analysis, savings target probabilities, and baseline-relative financial differences.
 
-![Projected Retirement Balances](docs/screenshots/WealthPath Comparison Prt2.png)
+![Projected Retirement Balances](docs/screenshots/WealthPath%20Comparison%20Prt2.png)
 
-![Side-by-Side Financial Comparison](docs/screenshots/WealthPath Comparison Prt5.png)
+![Side-by-Side Financial Comparison](docs/screenshots/WealthPath%20Comparison%20Prt5.png)
 
 <details>
 <summary>Additional strategy comparison screenshots</summary>
 
-![Retirement Strategy Selection](docs/screenshots/WealthPath Comparison Prt1.png)
+![Retirement Strategy Selection](docs/screenshots/WealthPath%20Comparison%20Prt1.png)
 
-![Comparative Retirement Growth](docs/screenshots/WealthPath Comparison Prt3.png)
+![Comparative Retirement Growth](docs/screenshots/WealthPath%20Comparison%20Prt3.png)
 
-![Savings Target Probabilities](docs/screenshots/WealthPath Comparison Prt4.png)
+![Savings Target Probabilities](docs/screenshots/WealthPath%20Comparison%20Prt4.png)
 
-![Baseline Differences and Execution Metrics](docs/screenshots/WealthPath Comparison Prt6.png)
+![Baseline Differences and Execution Metrics](docs/screenshots/WealthPath%20Comparison%20Prt6.png)
 
 </details>
 
@@ -166,7 +166,7 @@ ASP.NET Core Identity provides account registration, authentication, and access 
 <details>
 <summary>View authentication interface</summary>
 
-![WealthPath Authentication](docs/screenshots/WealthPath Login.png)
+![WealthPath Authentication](docs/screenshots/WealthPath%20Login.png)
 
 </details>
 
