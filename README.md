@@ -90,7 +90,7 @@ The personalized financial dashboard displays projected retirement balances, inf
 ![Financial Growth Dashboard](docs/screenshots/WealthPath%20Overview%20Prt2.png)
 
 <details>
-<summary>Additional overview screenshot</summary>
+<summary><h3>Additional overview screenshot</h3></summary>
 
 ![Financial Planning Tools](docs/screenshots/WealthPath%20Overview%20Prt3.png)
 
@@ -111,7 +111,7 @@ Interactive visualizations calculate nominal retirement balances, inflation-adju
 ![Interactive Retirement Growth Chart](docs/screenshots/WealthPath%20Projections%20Prt2.png)
 
 <details>
-<summary>Additional financial projection screenshots</summary>
+<summary><h3>Additional financial projection screenshots</h3></summary>
 
 ![Retirement Balance Composition](docs/screenshots/WealthPath%20Projections%20Prt3.png)
 
@@ -128,7 +128,7 @@ The parallelized C# simulation engine evaluates thousands of hypothetical invest
 ![Monte Carlo Percentile Visualization](docs/screenshots/WealthPath%20Risk%20Analysis%20Prt3.png)
 
 <details>
-<summary>Simulation configuration, percentile distributions, and execution metrics</summary>
+<summary><h3>Simulation configuration, percentile distributions, and execution metrics</h3></summary>
 
 ![Simulation Configuration](docs/screenshots/WealthPath%20Risk%20Analysis%20Prt1.png)
 
@@ -147,7 +147,7 @@ Users can compare multiple retirement strategies through deterministic projectio
 ![Side-by-Side Financial Comparison](docs/screenshots/WealthPath%20Comparison%20Prt5.png)
 
 <details>
-<summary>Additional strategy comparison screenshots</summary>
+<summary><h3>Additional strategy comparison screenshots</h3></summary>
 
 ![Retirement Strategy Selection](docs/screenshots/WealthPath%20Comparison%20Prt1.png)
 
@@ -164,7 +164,7 @@ Users can compare multiple retirement strategies through deterministic projectio
 ASP.NET Core Identity provides account registration, authentication, and access to private retirement planning workspaces.
 
 <details>
-<summary>View authentication interface</summary>
+<summary><h3>View authentication interface</h3></summary>
 
 ![WealthPath Authentication](docs/screenshots/WealthPath%20Login.png)
 
